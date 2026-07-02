@@ -17,13 +17,12 @@ Date baseline: 2026-04-03.
 | catalogservice core (domain + app + infra) | completed | `catalogservice/src/main/java/**`, `catalogservice/src/test/java/**` |
 | feedbackservice core (domain + app + infra) | completed | `feedbackservice/src/main/java/**`, `feedbackservice/src/test/java/**` |
 | feedbackservice -> catalogservice validation (Feign) | completed | `feedbackservice/src/main/java/com/project/feedbackservice/review/infrastruct/output/adapter/product/ProductClient.java` |
-| metricservice bootstrap app | in-progress | `metricservice/src/main/java/com/project/metricservice/MetricserviceApplication.java` |
-| metricservice DB migrations | in-progress | `metricservice/src/main/resources/db/migration/V1__create_product_metric_table.sql`, `metricservice/src/main/resources/db/migration/V2__create_processed_review_event_table.sql` |
-| metricservice migration test coverage | in-progress | `metricservice/src/test/java/com/project/metricservice/infrastruct/FlywayMigrationTests.java` |
+| metricservice core (domain + app + infra) | completed | `metricservice/src/main/java/**` |
+| metricservice DB migrations | completed | `metricservice/src/main/resources/db/migration/V1__create_product_metric_table.sql`, `metricservice/src/main/resources/db/migration/V2__create_processed_review_event_table.sql` |
+| metricservice migration test coverage | completed | `metricservice/src/test/java/com/project/metricservice/infrastruct/FlywayMigrationTests.java` |
 | feedbackservice Kafka producer for ReviewCreated | not-started | no producer classes/usages in `feedbackservice/src/main/java/**` |
-| metricservice Kafka consumer | not-started | no `@KafkaListener` usages in `metricservice/src/main/java/**` |
-| metricservice domain/application/infrastructure implementation | not-started | no dedicated feature packages beyond application bootstrap |
-| metricservice API for metrics query | not-started | no controller/use case/repository for metrics query |
+| metricservice Kafka consumer | completed | `metricservice/src/main/java/com/project/metricservice/metrics/infrastruct/input/broker/KafkaReviewCreatedListener.java` |
+| metricservice API for metrics query | completed | `metricservice/src/main/java/com/project/metricservice/metrics/infrastruct/input/api/ProductMetricsController.java` |
 | Compose/K8s/Jenkins integration for metricservice and Kafka | not-started | `compose-standalone.yaml`, `k8s/**`, `Jenkinsfile` currently include catalogservice + feedbackservice only |
 
 ## Gap Analysis
@@ -57,12 +56,12 @@ Date baseline: 2026-04-03.
 
 | Phase | Name | Status | Depends on |
 |---|---|---|---|
-| 0 | Contract and planning freeze | in-progress | none |
-| 1 | Metricservice domain and application core | not-started | 0 |
-| 2 | Metricservice persistence and transactional idempotency | not-started | 1 |
+| 0 | Contract and planning freeze | completed | none |
+| 1 | Metricservice domain and application core | completed | 0 |
+| 2 | Metricservice persistence and transactional idempotency | completed | 1 |
 | 3 | Feedbackservice ReviewCreated producer | not-started | 0 |
-| 4 | Metricservice Kafka consumer | not-started | 1,2,3 |
-| 5 | Metrics query API | not-started | 2 |
+| 4 | Metricservice Kafka consumer | completed | 1,2,3 |
+| 5 | Metrics query API | completed | 2 |
 | 6 | Runtime infrastructure integration (Compose/K8s) | not-started | 3,4,5 |
 | 7 | CI/CD integration | not-started | 6 |
 | 8 | Resilience and observability hardening | not-started | 4,5,6 |
@@ -251,7 +250,7 @@ Open questions:
 
 ## Recommended Next Immediate Step
 
-Implement Phase 0 now:
-1. finalize ReviewCreated v1 contract,
-2. lock producer/consumer payload rules,
-3. record decision in project-foundation and keep this timeline as the execution source.
+Implement Phase 3 now:
+1. Add publisher port and Kafka adapter in feedbackservice,
+2. Emit ReviewCreated event after successful review write,
+3. Validate and test producer integration.
