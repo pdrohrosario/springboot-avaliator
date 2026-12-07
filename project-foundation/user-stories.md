@@ -50,10 +50,10 @@ Acceptance criteria:
 - If catalogservice is unreachable or returns a 5xx error, feedbackservice must re-throw it as a clean `ApiIntegrationException` (mapped to `503 Service Unavailable`) rather than exposing internal Hibernate integration or Feign decoding errors.
 - The `Review` aggregate root must expose no public setters; any domain mutations must go through validated domain methods.
 
-## Epic 3: Product Rating Metrics (`metricsservice` - planned)
+## Epic 3: Product Rating Metrics (`metricservice` - planned)
 
 ### US-05 Update product metrics from review-created event
-As a product analyst, I want metricsservice to update product rating metrics whenever a new review is created, so that product quality indicators are always available.
+As a product analyst, I want metricservice to update product rating metrics whenever a new review is created, so that product quality indicators are always available.
 
 Acceptance criteria:
 - Event processing is asynchronous and eventually consistent.
