@@ -1,57 +1,50 @@
 # CLAUDE.md
 
-Guia do Claude Code para este repositório (Avaliator — microsserviços Java/Spring Boot).
+Claude Code guide for this repository (Avaliator — Java/Spring Boot microservices).
 
-A fonte de verdade das regras para agentes de IA é `.github/generics-code-instructions.md`,
-importada abaixo. Este arquivo só acrescenta o que é específico do Claude Code ou o que
-aquele documento ainda não cobre.
+The source of truth for AI agent rules is `.github/generics-code-instructions.md`, imported
+below. This file only adds what is specific to Claude Code.
 
 @.github/generics-code-instructions.md
 
-## Atualizações em relação ao documento acima
+## Codebase notes
 
-- Existem **três** serviços, não dois:
-  - `catalogservice` (porta 8081) — produtos.
-  - `feedbackservice` (porta 8882) — reviews; valida produto no catalog via OpenFeign e
-    publica eventos Kafka (`review/application/ports/output/PublishReviewCreated`,
-    adapter em `review/infrastruct/output/adapter/kafka/`).
-  - `metricservice` — métricas de avaliação; consome eventos Kafka. Ainda não está no
-    `compose-standalone.yaml` nem no Jenkinsfile.
-- Stack: Java 21, Spring Boot 3.5.x, Spring Data JPA, Flyway (PostgreSQL, um schema por
-  serviço), Spring Kafka (+ `spring-kafka-test`), OpenFeign, JUnit 5.
-- Pacotes: `com.project.<service>.<bounded-context>.{domain,application,infrastruct,config}`.
-  Note a grafia `infrastruct` (sem "ure") — mantenha-a.
+- Packages follow `com.project.<service>.<bounded-context>.{domain,application,infrastruct,config}`.
+  Note the spelling `infrastruct` (no "ure") — keep it.
+- Each service owns its own PostgreSQL schema, managed by Flyway migrations in
+  `src/main/resources/db/migration`.
+- `project-foundation/development-plan.md` tracks implementation status; update it when a
+  stage is completed.
 
-## Comandos
+## Commands
 
-Sempre execute a partir da pasta do serviço:
+Always run from the service folder:
 
 ```bash
-(cd <service> && ./mvnw clean package -DskipTests)   # build
-(cd <service> && ./mvnw test)                        # todos os testes
-(cd <service> && ./mvnw test -Dtest=CreateReviewUseCaseTest)            # uma classe
-(cd <service> && ./mvnw test -Dtest=CreateReviewUseCaseTest#methodName) # um método
+(cd <service> && ./mvnw clean package -DskipTests)            # build
+(cd <service> && ./mvnw test)                                 # all tests
+(cd <service> && ./mvnw test -Dtest=SomeClassTest)            # one test class
+(cd <service> && ./mvnw test -Dtest=SomeClassTest#methodName) # one test method
 ```
 
-## Documentação de projeto
+## Subagents (`.claude/agents/`)
 
-- `project-foundation/` — arquitetura, banco, dependências, infra, user stories e
-  `development-plan.md` (status atual da implementação; atualize ao concluir etapas).
-- `.github/prompts/` — instruções por tipo de tarefa (testes, arquitetura, infra, etc.).
+Delivery flow, in order:
 
-## Fluxo de entrega com subagentes
+1. `business-logic-expert` — business rules, user stories, acceptance criteria. No code.
+2. `software-architect` — boundaries, contracts, integration and NFR decisions. No production code.
+3. `software-development-engineer-in-test` — TDD Red phase: write failing tests first.
+4. `software-development-engineer-in-coding` — TDD Green/Refactor: production code that passes the tests.
 
-Os papéis definidos em `.github/agents/` estão disponíveis como subagentes do Claude Code
-em `.claude/agents/` (cada um carrega a definição original do `.github`). Ordem:
+`dev-leader` builds the implementation snapshot and updates the roadmap in
+`project-foundation/development-plan.md`.
 
-1. `business-logic-expert` — regras de negócio e user stories (não codifica).
-2. `software-architect` — contratos, fronteiras, decisões (não codifica).
-3. `software-development-engineer-in-test` — TDD, fase Red.
-4. `software-development-engineer-in-coding` — fases Green e Refactor.
+Subagents cannot ask the user questions while running. Agents with an approval gate
+(`business-logic-expert`, `software-architect`) return a draft and the list of files they would
+change; relay it to the user and re-run the agent with the approval stated in the prompt.
 
-`dev-leader` atualiza o plano de desenvolvimento a partir das evidências do código.
+## Rules
 
-## Regras
-
-- Nunca leia, exiba ou commite `.env` (contém credenciais). Use `.env.example` como referência.
-- Não rode `scripts/reset.sh`, `scripts/down.sh` ou comandos de cluster k8s sem confirmação.
+- Write all code, comments, documentation, commit messages and PR text in English.
+- Never read, print or commit `.env` (it holds credentials). Use `.env.example` as reference.
+- Do not run `scripts/reset.sh`, `scripts/down.sh` or k8s cluster commands without confirmation.

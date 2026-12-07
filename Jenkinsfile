@@ -142,14 +142,14 @@ pipeline {
             steps {
                 withCredentials([file(credentialsId: "${K8S_KUBECONFIG_CREDENTIALS_ID}", variable: 'KUBECONFIG')]) {
                     sh """
-                        echo '📋 Aplicando manifests K8s...'
+                        echo '📋 Applying K8s manifests...'
                         kubectl apply -f k8s/namespace.yaml
                         kubectl apply -f k8s/postgres/
                         kubectl apply -f k8s/catalogservice/
                         kubectl apply -f k8s/feedbackservice/
                         kubectl apply -f k8s/ingress.yaml
 
-                        echo '🔄 Atualizando imagens para build ${BUILD_NUMBER}...'
+                        echo '🔄 Updating images for build ${BUILD_NUMBER}...'
                         kubectl set image deployment/catalogservice \
                             catalogservice=${REGISTRY}/catalogservice:${BUILD_NUMBER} \
                             -n ${K8S_NAMESPACE}
@@ -158,14 +158,14 @@ pipeline {
                             feedbackservice=${REGISTRY}/feedbackservice:${BUILD_NUMBER} \
                             -n ${K8S_NAMESPACE}
 
-                        echo '⏳ Verificando rollout...'
+                        echo '⏳ Checking rollout...'
                         kubectl rollout status deployment/catalogservice \
                             -n ${K8S_NAMESPACE} --timeout=180s
 
                         kubectl rollout status deployment/feedbackservice \
                             -n ${K8S_NAMESPACE} --timeout=180s
 
-                        echo '✅ Deploy concluído com sucesso!'
+                        echo '✅ Deployment completed successfully!'
                         kubectl get pods -n ${K8S_NAMESPACE}
                     """ 
                 }
