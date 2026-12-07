@@ -28,15 +28,16 @@ Priority rules to apply on every task:
 Repository summary:
 - Avaliator is a Java microservices project for product catalog and product reviews.
 - Architecture style: DDD + Hexagonal Architecture (Ports and Adapters).
-- Services: catalogservice (port 8081) and feedbackservice (port 8882), backed by PostgreSQL.
+- Services: catalogservice (port 8081), feedbackservice (port 8882) and metricservice (under development), backed by PostgreSQL.
+- Asynchronous integration: feedbackservice publishes review events to Kafka; metricservice consumes them to compute product metrics.
 - Local run modes: Docker Compose and Kubernetes (kind).
 - CI/CD contract: Jenkins pipeline in [Jenkinsfile](../Jenkinsfile).
 
 Project profile:
-- Size: medium multi-module repository with 2 Spring Boot services plus infra/docs folders.
+- Size: medium multi-module repository with 3 Spring Boot services plus infra/docs folders.
 - Languages: Java, SQL, Bash, YAML.
 - Runtime: Java 21.
-- Frameworks/libraries: Spring Boot 3.5.x, Spring Data JPA, Flyway, OpenFeign, Actuator, JUnit.
+- Frameworks/libraries: Spring Boot 3.5.x, Spring Data JPA, Flyway, OpenFeign, Spring Kafka, Actuator, JUnit.
 - Infra: Docker, Docker Compose, Kubernetes kind, NGINX Ingress.
 
 ## Build And Validation Instructions
@@ -73,6 +74,7 @@ Preferred commands:
 ```bash
 (cd catalogservice && ./mvnw clean package -DskipTests)
 (cd feedbackservice && ./mvnw clean package -DskipTests)
+(cd metricservice && ./mvnw clean package -DskipTests)
 ```
 
 Alternative used by CI:
@@ -87,6 +89,7 @@ Always run tests per service after build:
 ```bash
 (cd catalogservice && ./mvnw test)
 (cd feedbackservice && ./mvnw test)
+(cd metricservice && ./mvnw test)
 ```
 
 CI also runs `mvn test` per service in parallel.
@@ -159,12 +162,16 @@ Root critical files/folders:
 - [db/init.sql](../db/init.sql): DB/schema bootstrap SQL.
 - [project-foundation/](../project-foundation): architecture, DB, dependencies, infrastructure, user stories.
 - [prompts/](./prompts): behavior and workflow rules for coding agents.
+- [agents/](./agents): role definitions for GitHub Copilot agents.
+- [../.claude/agents/](../.claude/agents): the same roles as Claude Code subagents.
+- [../CLAUDE.md](../CLAUDE.md): Claude Code entry point (imports this file).
 
 Service locations:
 - [catalogservice](../catalogservice): product domain and APIs.
-- [feedbackservice](../feedbackservice): review domain and integration with catalog via Feign.
+- [feedbackservice](../feedbackservice): review domain, integration with catalog via Feign, and review events published to Kafka.
+- [metricservice](../metricservice): product metrics computed from review events consumed from Kafka (under development).
 
-Internal service architecture (both services):
+Internal service architecture (all services):
 - `domain/`: entities, value objects, domain rules.
 - `application/`: use cases, ports, DTOs, mappers.
 - `infrastruct/`: adapters (controllers, JPA, external clients).
@@ -189,7 +196,8 @@ To replicate CI intent locally before check-in:
 ## Dependencies Not Obvious From Layout
 
 - feedbackservice depends on catalogservice availability for product validation via OpenFeign.
-- Both services depend on PostgreSQL schemas and Flyway migration correctness.
+- All services depend on PostgreSQL schemas (one schema per service) and Flyway migration correctness.
+- metricservice depends on the review event contract published by feedbackservice; changing the event payload is a cross-service contract change.
 - K8s local workflow depends on kind network interplay with optional local registry/jenkins containers.
 
 ## Agent Operating Mode
