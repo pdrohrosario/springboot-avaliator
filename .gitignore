@@ -65,3 +65,6 @@ dist/
 k8s/postgres/secret.yaml
 
 k8s/jenkins-kubconfig.yaml
+
+# Claude Code (configuração pessoal)
+.claude/settings.local.json
